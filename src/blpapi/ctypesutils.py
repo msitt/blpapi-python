@@ -1,11 +1,12 @@
 import ctypes
 from ctypes import (
+    addressof,
     c_void_p,
     Structure,
     cast,
     py_object,
-    c_char,
     c_uint16,
+    string_at,
 )
 from typing import Any, Callable, Generic, Union, Optional, Tuple, TypeVar
 
@@ -46,11 +47,14 @@ def voidFromPyFunction(cb: Callable) -> c_void_p:
     return voidFromPyObject(cb)
 
 
-def py_objectFromVoid(voidp: c_void_p) -> py_object:
-    return cast(voidp, py_object)
+def py_objectFromVoid(voidp: Union[c_void_p, int]) -> py_object:
+    # Cast the address: casting a ctypes object stores it in a keep-alive
+    # dict that is also the object's own '_objects', a reference cycle.
+    address = (voidp.value or 0) if isinstance(voidp, c_void_p) else voidp
+    return cast(address, py_object)
 
 
-def pyObjectFromVoid(voidp: c_void_p) -> Any:
+def pyObjectFromVoid(voidp: Union[c_void_p, int]) -> Any:
     return py_objectFromVoid(voidp).value
 
 
@@ -121,10 +125,10 @@ def getRawPtrFromHandle(
     # For Mock objects, we can also access the .value attribute if it exists
     if isinstance(handle, c_void_p) or hasattr(handle, "value"):
         return handle.value
-    # For POINTER types, we need to get the address
-    # ctypes POINTER types can be cast to c_void_p to get their address
+    # For POINTER types, read the address stored in the pointer object; see
+    # 'py_objectFromVoid' for why not 'cast'.
     try:
-        return cast(handle, c_void_p).value
+        return c_void_p.from_address(addressof(handle)).value
     except (TypeError, AttributeError):
         # If casting fails, return None
         return None
@@ -176,7 +180,7 @@ def getSizedBytesFromOutput(
 
 
 def getSizedBytesFromBuffer(outp: Any, outsz: int) -> bytes:
-    return bytes(cast(outp, ctypes.POINTER(c_char * outsz)).contents)
+    return string_at(outp, outsz)
 
 
 def getPODFromOutput(outp: Any, retCode: int) -> Any:

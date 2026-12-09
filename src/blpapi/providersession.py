@@ -271,6 +271,7 @@ class ServiceRegistrationOptions(
 
 
 # pylint: disable=abstract-method
+@delegateInterface(AbstractSession, "_abstractSessionHandle")
 class ProviderSession(
     CHandle[internals.blpapi_ProviderSession_t_p],
     AbstractSession,
@@ -428,11 +429,10 @@ class ProviderSession(
             get_handle(eventDispatcher),
         )
 
-        self.__abstractSessionHandle = AbstractSessionHandle(
+        self._abstractSessionHandle = AbstractSessionHandle(
             internals.blpapi_ProviderSession_getAbstractSession(selfhandle),
             self,
         )
-        delegateInterface(self, AbstractSession, self.__abstractSessionHandle)
 
         def _dtor(handle: Any) -> None:
             atexit.unregister(ProviderSession._weakstopper)

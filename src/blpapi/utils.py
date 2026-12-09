@@ -223,11 +223,35 @@ def isstr(s: Any) -> bool:
 
 
 def delegateInterface(
-    delegate: Any, delegatedInterface: type, delegator: Any
-) -> None:
-    """Delegate all methods of `delegatedInterface` from `delegator` to `delegate`."""
-    for method, _ in getmembers(delegatedInterface, predicate=isfunction):
-        setattr(delegate, method, getattr(delegator, method))
+    delegatedInterface: type, delegatorAttribute: str
+) -> Callable[[type], type]:
+    """Return a class decorator that implements all methods of
+    `delegatedInterface` by calling the same method of the object stored in
+    the `delegatorAttribute` attribute.
+
+    The methods are bound to instances of the decorated class, so that they
+    keep the instance alive, unlike bound methods of the delegator.  Methods
+    that the decorated class defines itself are kept.
+    """
+
+    def delegatingMethod(name: str, method: Callable) -> Callable:
+        @functools.wraps(method)
+        def delegate(self: Any, *args: Any, **kwargs: Any) -> Any:
+            return getattr(getattr(self, delegatorAttribute), name)(
+                *args, **kwargs
+            )
+
+        return delegate
+
+    def decorate(cls: type) -> type:
+        for name, method in getmembers(
+            delegatedInterface, predicate=isfunction
+        ):
+            if name not in vars(cls):
+                setattr(cls, name, delegatingMethod(name, method))
+        return cls
+
+    return decorate
 
 
 __copyright__ = """

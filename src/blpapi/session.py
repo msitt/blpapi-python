@@ -53,6 +53,7 @@ class SubscriptionPreprocessMode(Enum):
 
 
 # pylint: disable=abstract-method
+@delegateInterface(AbstractSession, "_abstractSessionHandle")
 class Session(
     CHandle[internals.blpapi_Session_t_p],
     AbstractSession,
@@ -231,10 +232,9 @@ class Session(
             get_handle(eventDispatcher),
         )
 
-        self.__abstractSessionHandle = AbstractSessionHandle(
+        self._abstractSessionHandle = AbstractSessionHandle(
             internals.blpapi_Session_getAbstractSession(selfhandle), self
         )
-        delegateInterface(self, AbstractSession, self.__abstractSessionHandle)
 
         def _dtor(handle: Any) -> None:
             internals.Session_destroyHelper(handle, None)

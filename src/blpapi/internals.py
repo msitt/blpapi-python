@@ -4343,7 +4343,7 @@ def _blpapi_AbstractSession_cancel(session, correlationIds, requestLabel):
     if szcids > 1:
         arraytype = CidStruct * szcids
         ptrs = arraytype(*[c.thestruct for c in correlationIds])
-        oneptr = cast(ptrs, CidStruct_p)
+        oneptr = ptrs
     elif szcids == 1:
         oneptr = byref(correlationIds[0].thestruct)
     else:
@@ -5382,16 +5382,12 @@ def _blpapi_Identity_hasEntitlements(
         handle,
         service,
         eidElement,
-        (
-            POINTER[c_int]()
-            if entitlementIds is None
-            else cast(entitlementIds, POINTER[c_int])
-        ),
+        POINTER[c_int]() if entitlementIds is None else entitlementIds,
         c_size_t(numEntitlements),
         (
             POINTER[c_int]()
             if failedEntitlements is None
-            else cast(failedEntitlements, POINTER[c_int])
+            else failedEntitlements
         ),
         (
             POINTER[c_int]()
@@ -5428,7 +5424,7 @@ class LoggingCallbackWrapper:
 
 
 def _blpapi_Logging_registerCallback(callback, thresholdSeverity):
-    proxy = cast(LoggingCallbackWrapper.get(callback), blpapi_Logging_Func_t)
+    proxy = LoggingCallbackWrapper.get(callback)
     return l_blpapi_Logging_registerCallback(proxy, thresholdSeverity), proxy
 
 
@@ -5673,7 +5669,7 @@ def _blpapi_MessageProperties_setCorrelationIds(
     if szcids > 1:
         arraytype = CidStruct * szcids
         ptrs = arraytype(*[c.thestruct for c in correlationIds])
-        oneptr = cast(ptrs, CidStruct_p)
+        oneptr = ptrs
     elif szcids == 1:
         oneptr = byref(correlationIds[0].thestruct)
     else:
@@ -5887,7 +5883,7 @@ def _blpapi_ProviderSession_deleteTopics(session, topics):
     arraytype = blpapi_Topic_t_p * sz
     topicsp = arraytype(*topics)
     return l_blpapi_ProviderSession_deleteTopics(
-        session, cast(topicsp, POINTER[blpapi_Topic_t_p]), c_size_t(sz)
+        session, topicsp, c_size_t(sz)
     )
 
 
@@ -6010,7 +6006,7 @@ def _blpapi_ProviderSession_terminateSubscriptionsOnTopics(
     topicsp = arraytype(*topics)
     return l_blpapi_ProviderSession_terminateSubscriptionsOnTopics(
         session,
-        cast(topicsp, POINTER[blpapi_Topic_t_p]),
+        topicsp,
         c_size_t(sz),
         charPtrFromPyStr(message),
     )
@@ -7300,7 +7296,9 @@ def _blpapi_TopicList_create(_from):
 
 def _blpapi_TopicList_createFromResolutionList(_from):
     return getHandleFromPtr(
-        l_blpapi_TopicList_create(cast(_from, blpapi_TopicList_t_p))
+        l_blpapi_TopicList_create(
+            cast(getRawPtrFromHandle(_from), blpapi_TopicList_t_p)
+        )
     )
 
 
